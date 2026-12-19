@@ -36,12 +36,20 @@ class BookingManagerTest {
 
     private BookingManager bookingManager;
 
+    /** Valid M1-style request: NEW customer, 0 orders, not subscribed -> 5% base discount. */
+    private static BookingRequest req(String customerId, String eventId,
+                                      int quantity, int price) {
+        return new BookingRequest(customerId, eventId, quantity, price,
+                CustomerType.NEW, 0, false);
+    }
+
     @BeforeEach
     void setUp() {
         bookingManager = new BookingManager(
                 paymentGateway,
                 notificationService,
-                eventRepository
+                eventRepository,
+                new DiscountCalculator()
         );
     }
 
@@ -49,9 +57,9 @@ class BookingManagerTest {
     void successfulBookingShouldProcessPaymentSaveBookingAndSendConfirmation() {
 
         BookingRequest request =
-                new BookingRequest("C001", "E001", 2, 1500);
+                req("C001", "E001", 2, 1500);
 
-                when(paymentGateway.processPayment("C001", 3000L))
+                when(paymentGateway.processPayment("C001", 2850L))
                 .thenReturn(Optional.of("TXN001"));
 
         BookingResult result = bookingManager.book(request);
@@ -60,11 +68,11 @@ class BookingManagerTest {
         assertEquals("TXN001", result.transactionId());
 
         Booking expectedBooking =
-                new Booking(request, 3000L, "TXN001");
+                new Booking(request, 2850L, "TXN001");
 
         
 verify(eventRepository).isSoldOut("E001");
-verify(paymentGateway).processPayment("C001", 3000L);
+verify(paymentGateway).processPayment("C001", 2850L);
 verify(eventRepository).saveBooking(expectedBooking);
 verify(notificationService).sendConfirmation(expectedBooking);
 
@@ -79,7 +87,7 @@ verifyNoMoreInteractions(
 @Test
 void bookingWithZeroTicketsShouldBeRejected() {
     BookingRequest request =
-            new BookingRequest("C001", "E001", 0, 1500);
+            req("C001", "E001", 0, 1500);
 
     BookingResult result = bookingManager.book(request);
 
@@ -98,7 +106,7 @@ void bookingWithZeroTicketsShouldBeRejected() {
 @Test
 void soldOutEventShouldRejectBookingWithoutPayment() {
     BookingRequest request =
-            new BookingRequest("C001", "E001", 2, 1500);
+            req("C001", "E001", 2, 1500);
 
     when(eventRepository.isSoldOut("E001"))
             .thenReturn(true);
@@ -127,9 +135,9 @@ verifyNoMoreInteractions(eventRepository);
 @Test
 void failedPaymentShouldNotSaveBookingOrSendConfirmation() {
     BookingRequest request =
-            new BookingRequest("C001", "E001", 2, 1500);
+            req("C001", "E001", 2, 1500);
 
-    when(paymentGateway.processPayment("C001", 3000L))
+    when(paymentGateway.processPayment("C001", 2850L))
             .thenReturn(Optional.empty());
 
     BookingResult result = bookingManager.book(request);
@@ -141,7 +149,7 @@ void failedPaymentShouldNotSaveBookingOrSendConfirmation() {
     assertEquals(null, result.transactionId());
 
     verify(eventRepository).isSoldOut("E001");
-    verify(paymentGateway).processPayment("C001", 3000L);
+    verify(paymentGateway).processPayment("C001", 2850L);
 
     verify(eventRepository, never()).saveBooking(any());
     verifyNoInteractions(notificationService);
@@ -174,37 +182,46 @@ static Stream<Arguments> invalidBookingRequests() {
     return Stream.of(
             Arguments.of(
                     "Null customer ID",
-                    new BookingRequest(null, "E001", 2, 1500)),
+                    req(null, "E001", 2, 1500)),
             Arguments.of(
                     "Empty customer ID",
-                    new BookingRequest("", "E001", 2, 1500)),
+                    req("", "E001", 2, 1500)),
             Arguments.of(
                     "Whitespace customer ID",
-                    new BookingRequest("   ", "E001", 2, 1500)),
+                    req("   ", "E001", 2, 1500)),
             Arguments.of(
                     "Null event ID",
-                    new BookingRequest("C001", null, 2, 1500)),
+                    req("C001", null, 2, 1500)),
             Arguments.of(
                     "Empty event ID",
-                    new BookingRequest("C001", "", 2, 1500)),
+                    req("C001", "", 2, 1500)),
             Arguments.of(
                     "Whitespace event ID",
-                    new BookingRequest("C001", "   ", 2, 1500)),
+                    req("C001", "   ", 2, 1500)),
             Arguments.of(
                     "Zero tickets",
-                    new BookingRequest("C001", "E001", 0, 1500)),
+                    req("C001", "E001", 0, 1500)),
             Arguments.of(
                     "Negative tickets",
-                    new BookingRequest("C001", "E001", -1, 1500)),
+                    req("C001", "E001", -1, 1500)),
             Arguments.of(
                     "More than five tickets",
-                    new BookingRequest("C001", "E001", 6, 1500)),
+                    req("C001", "E001", 6, 1500)),
             Arguments.of(
                     "Zero ticket price",
-                    new BookingRequest("C001", "E001", 2, 0)),
+                    req("C001", "E001", 2, 0)),
             Arguments.of(
                     "Negative ticket price",
-                    new BookingRequest("C001", "E001", 2, -100))
+                    req("C001", "E001", 2, -100)),
+            Arguments.of(
+                    "Null customer type",
+                    new BookingRequest("C001", "E001", 2, 1500, null, 0, false)),
+            Arguments.of(
+                    "Negative order count",
+                    new BookingRequest("C001", "E001", 2, 1500, CustomerType.REGULAR, -1, false)),
+            Arguments.of(
+                    "NEW customer with 10 orders (infeasible)",
+                    new BookingRequest("C001", "E001", 2, 1500, CustomerType.NEW, 10, false))
     );
 }
 
@@ -217,7 +234,7 @@ void validBoundaryBookingsShouldCalculateCorrectTotal(
         long expectedTotal) {
 
     BookingRequest request =
-            new BookingRequest("C001", "E001", quantity, price);
+            req("C001", "E001", quantity, price);
 
     when(paymentGateway.processPayment("C001", expectedTotal))
             .thenReturn(Optional.of("TXN001"));
@@ -240,15 +257,15 @@ static Stream<Arguments> validBoundaryRequests() {
     return Stream.of(
             Arguments.of(
                     "Minimum quantity",
-                    1, 1500, 1500L
+                    1, 1500, 1425L
             ),
             Arguments.of(
                     "Maximum quantity",
-                    5, 1500, 7500L
+                    5, 1500, 7125L
             ),
             Arguments.of(
                     "Large price without integer overflow",
-                    5, Integer.MAX_VALUE, 10737418235L
+                    5, Integer.MAX_VALUE, 10200547324L
             )
     );
 }
@@ -261,9 +278,9 @@ void invalidTransactionIdShouldNotConfirmBooking(
         String transactionId) {
 
     BookingRequest request =
-            new BookingRequest("C001", "E001", 2, 1500);
+            req("C001", "E001", 2, 1500);
 
-    when(paymentGateway.processPayment("C001", 3000L))
+    when(paymentGateway.processPayment("C001", 2850L))
             .thenReturn(Optional.of(transactionId));
 
     BookingResult result = bookingManager.book(request);
@@ -276,10 +293,27 @@ void invalidTransactionIdShouldNotConfirmBooking(
             assertEquals(null, result.transactionId());
 
     verify(eventRepository).isSoldOut("E001");
-    verify(paymentGateway).processPayment("C001", 3000L);
+    verify(paymentGateway).processPayment("C001", 2850L);
     verify(eventRepository, never()).saveBooking(any());
     verifyNoInteractions(notificationService);
 }
 
+
+@Test
+void discountedFinalAmountShouldBePassedToPaymentGateway() {
+    // 505 cents with a 7% discount (NEW, 3 orders, subscribed): discount 35, final 470
+    BookingRequest request =
+            new BookingRequest("C001", "E001", 1, 505, CustomerType.NEW, 3, true);
+
+    when(paymentGateway.processPayment("C001", 470L))
+            .thenReturn(Optional.of("TXN001"));
+
+    BookingResult result = bookingManager.book(request);
+
+    assertEquals(BookingResult.Status.SUCCESS, result.status());
+    verify(paymentGateway).processPayment("C001", 470L);
+    verify(paymentGateway, never()).processPayment("C001", 505L);
+    verify(eventRepository).saveBooking(new Booking(request, 470L, "TXN001"));
+}
 
 }

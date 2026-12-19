@@ -4,5 +4,8 @@ public record BookingRequest(
         String customerId,
         String eventId,
         int ticketQuantity,
-        int pricePerTicketInCents) {
+        int pricePerTicketInCents,
+        CustomerType customerType,
+        int totalOrdersInLastYear,
+        boolean subscribedToNewsletter) {
 }
