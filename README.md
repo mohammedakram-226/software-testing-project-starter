@@ -75,3 +75,24 @@ The HTML report is written to `target/site/jacoco/index.html`.
 - Build output (`target/`), credentials and tokens are not committed.
 - Generative AI use is declared in the AI Use Log appendix of the final report.
 - The submitted commit hash is recorded in `submission-manifest.txt` and in the report.
+## Team Contributions – Milestone 2
+
+The Milestone 2 work was completed collaboratively by all three team members.
+
+### Student 1 – Mohammad Akram Mashaqbeh
+- Led the Input Space Partitioning (ISP) analysis.
+- Identified input characteristics, equivalence classes, and constraints.
+- Contributed to implementation and testing.
+
+### Student 2 – Anas Odeh Bani Ahmad
+- Led the Pairwise Testing analysis.
+- Identified feasible combinations, coverage, and infeasible constraints.
+- Contributed to implementation and testing.
+
+### Student 3 – Hasan Mohammad Abdelaziz
+- Led the integration of the Milestone 2 implementation.
+- Worked on CustomerType, DiscountCalculator, BookingRequest, and BookingManager.
+- Contributed to automated tests and README documentation.
+
+### Collaboration Note
+The team collaborated using Hassan's laptop. Git commit authorship identifies the account used to create each commit and does not necessarily represent every team member who contributed.
