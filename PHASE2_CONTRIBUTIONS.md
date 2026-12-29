@@ -1,16 +1,22 @@
 # Phase 2 – Team Contributions
 
 ## Hassan Mohammad Abdelaziz
-- Implemented and developed Phase 2.
+- Led the core implementation and integration of Phase 2.
+- Developed the DiscountCalculator functionality.
 - Worked on BookingManager and BookingRequest.
-- Developed DiscountCalculator and its test cases.
+- Contributed to automated testing and Maven verification.
 
 ## Mohammed Akram
-- Collaborated on implementing BookingManager.
-- Contributed to DiscountCalculator and its test cases.
-- Participated in coding and development activities.
+- Led the Input Space Partitioning (ISP) analysis.
+- Identified input characteristics and equivalence classes.
+- Collaborated on implementation, coding, and testing.
 
 ## Anas Odeh
-- Reviewed the code.
-- Suggested improvements and modifications.
-- Provided technical support and direct assistance during Phase 2.
+- Led the Pairwise Testing analysis.
+- Prepared the pairwise test combinations and coverage analysis.
+- Collaborated on implementation, coding, and testing.
+
+## Team Collaboration
+- All team members collaborated on Phase 2 implementation and testing.
+- The work was performed collaboratively using Hassan's laptop.
+- Git commit authorship reflects the account used to create each commit and does not necessarily identify every team member who contributed to the collaborative work.
